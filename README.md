@@ -3,8 +3,8 @@
 > *Saarthi* (सारथी) means "guide / charioteer" — your guide to Flipkart electronics.
 > A grounded RAG + Text-to-SQL assistant with an Airflow-orchestrated ETL pipeline.
 
-[![CI](https://github.com/Ultramech/E-Commerce-ChatBot/actions/workflows/ci.yml/badge.svg)](https://github.com/Ultramech/E-Commerce-ChatBot/actions/workflows/ci.yml)
-[![Daily data refresh](https://github.com/Ultramech/E-Commerce-ChatBot/actions/workflows/refresh-data.yml/badge.svg)](https://github.com/Ultramech/E-Commerce-ChatBot/actions/workflows/refresh-data.yml)
+[![CI](https://github.com/anshps2005/E-Commerce-ChatBot/actions/workflows/ci.yml/badge.svg)](https://github.com/anshps2005/E-Commerce-ChatBot/actions/workflows/ci.yml)
+[![Daily data refresh](https://github.com/anshps2005/E-Commerce-ChatBot/actions/workflows/refresh-data.yml/badge.svg)](https://github.com/anshps2005/E-Commerce-ChatBot/actions/workflows/refresh-data.yml)
 
 A grounded shopping assistant for an Indian electronics catalog (mobiles,
 laptops, headphones, smartwatches, televisions, tablets, earbuds). Product data
@@ -34,7 +34,7 @@ flowchart LR
     RAW --> T[transform<br/>brand, types]
     T --> V[validate<br/>data quality]
     V --> L[load]
-    L --> DB[(SQLite catalog<br/>~14.6k products)]
+    L --> DB[(SQLite catalog<br/>~33.8k products)]
 
     subgraph Airflow DAG
       direction LR
@@ -58,7 +58,7 @@ appear in the catalog.
 | Run | `--pages` | Pages requested | Returned data | Source |
 | --- | --- | --- | --- | --- |
 | Daily shallow | 5 | **113** | **59** (54 × HTTP 403) | measured, CI run 2026-08-15 |
-| Weekly deep | 60 | ≤ 498 | — | not yet executed |
+| Weekly deep | 60 | ≤ 498 | not measured | runs every Monday 00:00 IST; page counts not recorded here |
 | Manual / local | 20 | ≤ 218 | 0 — every request 403s | measured from a residential IP |
 
 **Flipkart blocks roughly half the requests.** In the measured daily run all 33
@@ -68,12 +68,14 @@ the normal operating condition, and the pipeline is built around it: a failed
 request is logged and skipped (`_collect` continues rather than aborting), the
 `--min-rows` guard discards a run that came back too thin, and the upsert means a
 page missed today is simply picked up tomorrow. That run still refreshed the
-snapshot to **14,616 products**.
+snapshot to **14,616 products**; daily and weekly upserts have since grown it to
+**33,824** (as of 2026-12-24).
 
 Note that page depth, not exhaustion, is the binding constraint at the daily
 setting: `_collect` breaks early only when a page yields no *new* products, and at
 5 pages deep no search ever gets that far. Early exit only starts to matter at the
-weekly depth, which has not run yet — so 498 remains a bound, not a measurement.
+weekly depth, whose page counts are not recorded here — so 498 is an upper bound,
+not a measurement.
 Scraping from a residential IP is blocked outright, so use the committed snapshot
 for local work.
 
@@ -166,7 +168,7 @@ flowchart TD
 
 | Problem in the original POC | Fix in this version |
 | --- | --- |
-| One product category, notebook-loaded | **7-category ETL pipeline** scraping ~14.6k live Flipkart products |
+| One product category, notebook-loaded | **7-category ETL pipeline** scraping ~33.8k Flipkart products |
 | No orchestration | **Airflow DAG** (scrape → build) with the logic in a testable `etl/` package |
 | Always answered FAQs even when retrieval was irrelevant | Cross-encoder rerank + **corrective-RAG gate** (refuse below threshold) |
 | SQL chain invented products on empty results | Explicit "no products found" + **SELECT-only** validation |
